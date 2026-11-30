@@ -31,6 +31,10 @@
                 <i data-lucide="wand-2"></i>
                 <span>Studio</span>
             </a>
+            <a href="#voice-studio" class="nav-link" id="nav-voice-link" onclick="toggleVoicePanel(event)">
+                <i data-lucide="mic"></i>
+                <span>Voice Studio</span>
+            </a>
             <a href="/settings" class="nav-link">
                 <i data-lucide="settings"></i>
                 <span>Settings</span>
@@ -221,6 +225,105 @@
             </div>
         </section>
 
+        <!-- VOICE STUDIO SECTION (EDGEMIND VOICE INTEGRATION) -->
+        <section class="voice-studio-container" id="voice-studio-section" style="display: none;">
+            <div class="voice-studio-card">
+                <div class="voice-card-header">
+                    <div class="voice-header-title">
+                        <i data-lucide="mic" class="voice-icon-accent"></i>
+                        <div>
+                            <h2>EdgeMind Voice Studio</h2>
+                            <p>Instant local speech synthesis & zero-shot acoustic voice cloning</p>
+                        </div>
+                    </div>
+                    <button class="btn-text-action" onclick="toggleVoicePanel(event)" title="Close Voice Studio">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+
+                <div class="voice-grid-layout">
+                    <!-- Left Column: Speech Synthesis -->
+                    <div class="voice-column-card">
+                        <div class="voice-col-header">
+                            <i data-lucide="volume-2"></i>
+                            <span>Speech Synthesis</span>
+                        </div>
+                        <textarea id="voice-text-input" rows="3" placeholder="Enter text to synthesize into spoken voice..." class="voice-textarea">EdgeMind voice synthesis operational. Sub-250ms latency with zero cloud dependencies.</textarea>
+                        
+                        <div class="voice-controls-row">
+                            <div class="voice-control-group">
+                                <label for="voice-preset-select"><i data-lucide="user"></i> Voice Preset</label>
+                                <select id="voice-preset-select" class="voice-select">
+                                    <option value="female_pro">Claire (Professional Female)</option>
+                                    <option value="male_deep">Marcus (Deep Baritone)</option>
+                                    <option value="male_casual">Ethan (Casual Conversational)</option>
+                                    <option value="female_warm">Sophia (Warm & Resonant)</option>
+                                    <option value="ai_robot">Nexus-7 (Cybernetic AI)</option>
+                                    <option value="child">Leo (Youthful Bright)</option>
+                                    <option value="cinematic">Titan (Cinematic Narrator)</option>
+                                </select>
+                            </div>
+                            <div class="voice-control-group">
+                                <label for="voice-speed-slider"><i data-lucide="gauge"></i> Speed: <span id="voice-speed-val">1.0x</span></label>
+                                <input type="range" id="voice-speed-slider" min="0.5" max="2.0" step="0.05" value="1.0" oninput="document.getElementById('voice-speed-val').innerText = this.value + 'x'">
+                            </div>
+                        </div>
+
+                        <div class="voice-action-row">
+                            <button class="btn-generate-primary" id="btn-synthesize-voice" onclick="synthesizeSpeech()">
+                                <span>Synthesize Voice</span>
+                                <i data-lucide="zap" class="btn-icon"></i>
+                            </button>
+                        </div>
+
+                        <div class="audio-player-container" id="voice-player-container" style="display: none;">
+                            <div class="audio-player-header">
+                                <span class="audio-title" id="audio-player-title">Generated Audio</span>
+                                <span class="audio-duration-tag" id="audio-duration-tag">0.0s</span>
+                            </div>
+                            <audio id="audio-player" controls style="width: 100%; border-radius: 8px;"></audio>
+                            <div class="audio-actions">
+                                <a id="audio-download-link" href="#" download="speech.wav" class="btn-secondary-action">
+                                    <i data-lucide="download"></i> Download WAV
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Zero-Shot Cloning -->
+                    <div class="voice-column-card">
+                        <div class="voice-col-header">
+                            <i data-lucide="copy"></i>
+                            <span>Zero-Shot Voice Cloner</span>
+                        </div>
+                        <p class="voice-clone-desc">Upload a reference WAV sample (2-5s) to clone its pitch (F0), formant shift, and harmonic warmth.</p>
+                        
+                        <div class="file-upload-box" id="clone-dropzone" onclick="document.getElementById('clone-file-input').click()">
+                            <i data-lucide="upload-cloud" class="upload-icon"></i>
+                            <span id="clone-file-label">Click or drop reference WAV audio here</span>
+                            <input type="file" id="clone-file-input" accept="audio/wav,audio/*" style="display: none;" onchange="onCloneFileSelected(this)">
+                        </div>
+
+                        <div class="voice-control-group" style="margin-top: 12px;">
+                            <label for="clone-speaker-name"><i data-lucide="tag"></i> Clone Profile Name</label>
+                            <input type="text" id="clone-speaker-name" placeholder="e.g. MyVoice_Clone" class="voice-text-field">
+                        </div>
+
+                        <div class="voice-action-row" style="margin-top: 14px;">
+                            <button class="btn-secondary-action" id="btn-clone-voice" onclick="cloneAndSynthesize()" style="width: 100%; justify-content: center;">
+                                <i data-lucide="sparkles"></i>
+                                <span>Clone Acoustic Profile</span>
+                            </button>
+                        </div>
+
+                        <div class="clone-status-badge" id="clone-status-badge" style="display: none;">
+                            <i data-lucide="check-circle" class="badge-icon"></i>
+                            <span id="clone-status-text">Voice Profile Cloned</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- DISPLAY CANVAS & GENERATION SHOWCASE (Items 2, 3, 4, 15, 17) -->
         <section class="display-section" id="display-section">

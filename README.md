@@ -21,6 +21,9 @@ Engineered to run seamlessly across any operating system, custom hardware config
 ## ✨ Key Features
 
 - **🎨 Cybernetic Dark HUD Dashboard**: Clean, responsive UI with real-time prompt feedback, aspect ratio selectors, preset styles, sampler controls, and an instant gallery viewer.
+- **🎙️ EdgeMind Voice Studio**: Built-in local voice synthesis, zero-shot acoustic cloning, and real-time audio playback with sub-250ms latency.
+  - Curated presets: *Marcus (Deep Baritone)*, *Ethan (Casual)*, *Claire (Pro Female)*, *Sophia (Warm)*, *Nexus-7 (Cybernetic AI)*, *Leo (Youthful)*, *Titan (Cinematic)*.
+  - Zero-shot voice cloning: extracts pitch ($F_0$), vocal formants, and spectral timbre from 2-second reference audio clips.
 - **⚡ 1-Step Hyper-SD Acceleration**: Generates photorealistic high-fidelity images in just **1 inference step** with zero quality loss using Hyper-SD LoRA optimization.
 - **🌐 Cross-Platform & Universal Paths**: Runs natively on **Windows**, **Linux**, and **macOS** (including Apple Silicon M-series). Automatically discovers models across custom directories, environment variables, Hugging Face caches, and external WebUI installations.
 - **🧠 Hardware Telemetry & Dynamic Profiling**:
@@ -36,8 +39,8 @@ Engineered to run seamlessly across any operating system, custom hardware config
   - One-click manual VRAM purge button directly in the HUD.
 - **🔌 Streamlined REST API**:
   - Generate images with minimal parameters: only `api_key` and `prompt` required.
-  - Automatically inherits current studio settings (model, steps, guidance scale, negative prompt, sampler).
-  - Direct binary image streaming (`image/png`) for effortless embedding into frontend apps, bots, or scripts.
+  - Generate and clone speech via `/api/voice/generate` and `/api/voice/clone`.
+  - Direct binary streaming (`image/png` and `audio/wav`) for effortless embedding into frontend apps, bots, or scripts.
   - Interactive Swagger/OpenAPI documentation built-in at `/docs`.
 
 ---

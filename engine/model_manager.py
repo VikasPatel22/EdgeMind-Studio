@@ -2,7 +2,10 @@ import os
 import gc
 import time
 import json
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 import traceback
 import threading
 from engine.telemetry import get_hardware_specs
@@ -449,12 +452,12 @@ try:
     import psutil
     cpu_cores = psutil.cpu_count(logical=True) or 4
     torch.set_num_threads(cpu_cores)
-    if hasattr(torch, 'set_num_interop_threads'):
+    if torch and hasattr(torch, 'set_num_interop_threads'):
         torch.set_num_interop_threads(max(2, cpu_cores // 2))
 except Exception:
     pass
 
-if torch.cuda.is_available():
+if torch and torch.cuda.is_available():
     try:
         torch.backends.cuda.matmul.allow_tf32 = True
         torch.backends.cudnn.allow_tf32 = True

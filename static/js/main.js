@@ -1207,6 +1207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadGallery();
     loadSavedSettings();
     evaluateProTipVisibility();
+    loadVoicePresets();
     updateComposerBottomPadding();
     refreshLucideIcons();
 
@@ -1218,3 +1219,209 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setInterval(updateSystemStats, 3000);
 });
+
+// =============================================================
+// VOICE STUDIO (EDGEMIND VOICE INTEGRATION)
+// =============================================================
+let selectedCloneFile = null;
+
+function toggleVoicePanel(event) {
+    if (event) event.preventDefault();
+    const panel = document.getElementById('voice-studio-section');
+    const navLink = document.getElementById('nav-voice-link');
+    if (!panel) return;
+
+    const isHidden = panel.style.display === 'none' || panel.style.display === '';
+    panel.style.display = isHidden ? 'block' : 'none';
+
+    if (navLink) {
+        if (isHidden) {
+            navLink.classList.add('active');
+            loadVoicePresets();
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            navLink.classList.remove('active');
+        }
+    }
+    refreshLucideIcons();
+}
+
+async function loadVoicePresets() {
+    try {
+        const res = await fetch('/api/voice/presets');
+        if (!res.ok) return;
+        const data = await res.json();
+        const select = document.getElementById('voice-preset-select');
+        if (!select || !data.presets) return;
+
+        const currentVal = select.value;
+        select.innerHTML = '';
+        data.presets.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.name} (${p.gender})`;
+            if (p.is_cloned) opt.textContent = `★ ${p.name}`;
+            select.appendChild(opt);
+        });
+        if (currentVal && Array.from(select.options).some(o => o.value === currentVal)) {
+            select.value = currentVal;
+        }
+    } catch (e) {
+        console.warn('Could not load voice presets:', e);
+    }
+}
+
+async function synthesizeSpeech() {
+    const textInput = document.getElementById('voice-text-input');
+    const presetSelect = document.getElementById('voice-preset-select');
+    const speedSlider = document.getElementById('voice-speed-slider');
+    const btn = document.getElementById('btn-synthesize-voice');
+
+    const text = textInput ? textInput.value.trim() : '';
+    if (!text) {
+        alert('Please enter text to synthesize.');
+        return;
+    }
+
+    const voice = presetSelect ? presetSelect.value : 'female_pro';
+    const speed = speedSlider ? parseFloat(speedSlider.value) : 1.0;
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Synthesizing...</span><i data-lucide="loader-2" class="spin-icon"></i>';
+        refreshLucideIcons();
+    }
+
+    try {
+        const res = await fetch('/api/voice/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': 'edgemind'
+            },
+            body: JSON.stringify({
+                text: text,
+                voice: voice,
+                speed: speed,
+                format: 'json'
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || data.error || 'Speech synthesis failed.');
+        }
+
+        const container = document.getElementById('voice-player-container');
+        const player = document.getElementById('audio-player');
+        const durationTag = document.getElementById('audio-duration-tag');
+        const downloadLink = document.getElementById('audio-download-link');
+        const titleEl = document.getElementById('audio-player-title');
+
+        if (container) container.style.display = 'block';
+        if (durationTag) durationTag.textContent = `${data.duration_seconds}s`;
+        if (titleEl) titleEl.textContent = `Voice: ${data.voice}`;
+        if (downloadLink) {
+            downloadLink.href = data.audio_url || data.data_uri;
+            downloadLink.download = data.filename || 'speech.wav';
+        }
+        if (player) {
+            player.src = data.data_uri || data.audio_url;
+            player.play().catch(() => {});
+        }
+    } catch (err) {
+        alert('Voice synthesis error: ' + err.message);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>Synthesize Voice</span><i data-lucide="zap" class="btn-icon"></i>';
+            refreshLucideIcons();
+        }
+    }
+}
+
+function onCloneFileSelected(input) {
+    if (input.files && input.files[0]) {
+        selectedCloneFile = input.files[0];
+        const label = document.getElementById('clone-file-label');
+        if (label) label.textContent = `Selected: ${selectedCloneFile.name} (${Math.round(selectedCloneFile.size / 1024)} KB)`;
+    }
+}
+
+async function cloneAndSynthesize() {
+    if (!selectedCloneFile) {
+        alert('Please select or drop a reference WAV audio file first.');
+        return;
+    }
+
+    const nameInput = document.getElementById('clone-speaker-name');
+    const speakerName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : 'ClonedSpeaker';
+    const textInput = document.getElementById('voice-text-input');
+    const text = textInput ? textInput.value.trim() : 'Testing cloned voice profile synthesis.';
+    const btn = document.getElementById('btn-clone-voice');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Cloning Acoustic Profile...</span><i data-lucide="loader-2" class="spin-icon"></i>';
+        refreshLucideIcons();
+    }
+
+    try {
+        const formData = new FormData();
+        formData.append('audio', selectedCloneFile);
+        formData.append('name', speakerName);
+        formData.append('text', text);
+
+        const res = await fetch('/api/voice/clone', {
+            method: 'POST',
+            headers: {
+                'X-API-Key': 'edgemind'
+            },
+            body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || data.error || 'Voice cloning failed.');
+        }
+
+        const badge = document.getElementById('clone-status-badge');
+        const badgeText = document.getElementById('clone-status-text');
+        if (badge && badgeText) {
+            badge.style.display = 'flex';
+            badgeText.textContent = `Cloned: ${data.name} (Pitch: ${data.pitch_f0} Hz)`;
+        }
+
+        await loadVoicePresets();
+        const presetSelect = document.getElementById('voice-preset-select');
+        if (presetSelect && data.profile_id) {
+            presetSelect.value = data.profile_id;
+        }
+
+        if (data.synthesis) {
+            const container = document.getElementById('voice-player-container');
+            const player = document.getElementById('audio-player');
+            const durationTag = document.getElementById('audio-duration-tag');
+            const downloadLink = document.getElementById('audio-download-link');
+
+            if (container) container.style.display = 'block';
+            if (durationTag) durationTag.textContent = `${data.synthesis.duration}s`;
+            if (downloadLink) {
+                downloadLink.href = data.synthesis.data_uri || `/outputs/${data.synthesis.filename}`;
+                downloadLink.download = data.synthesis.filename;
+            }
+            if (player) {
+                player.src = data.synthesis.data_uri;
+                player.play().catch(() => {});
+            }
+        }
+    } catch (err) {
+        alert('Voice cloning error: ' + err.message);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="sparkles"></i><span>Clone Acoustic Profile</span>';
+            refreshLucideIcons();
+        }
+    }
+}

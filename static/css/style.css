@@ -2265,3 +2265,227 @@ input:checked + .slider-switch:before {
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* =============================================================
+   VOICE STUDIO SECTION (EDGEMIND VOICE INTEGRATION)
+   ============================================================= */
+.voice-studio-container {
+    width: 100%;
+    max-width: 980px;
+    margin: 20px auto 28px auto;
+    padding: 0 16px;
+    animation: fadeInVoice 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInVoice {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.voice-studio-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(16px);
+}
+
+.voice-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.voice-header-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.voice-icon-accent {
+    width: 32px;
+    height: 32px;
+    color: var(--accent-lime);
+    background: rgba(163, 230, 53, 0.12);
+    padding: 6px;
+    border-radius: var(--radius-md);
+}
+
+.voice-header-title h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.voice-header-title p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.voice-grid-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    .voice-grid-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.voice-column-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.voice-col-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+}
+
+.voice-textarea {
+    width: 100%;
+    background: rgba(8, 10, 15, 0.7);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    padding: 12px;
+    font-size: 0.9rem;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.voice-textarea:focus {
+    border-color: var(--accent-lime);
+}
+
+.voice-controls-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.voice-control-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.voice-control-group label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.voice-select, .voice-text-field {
+    background: rgba(8, 10, 15, 0.8);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.voice-select:focus, .voice-text-field:focus {
+    border-color: var(--accent-lime);
+}
+
+.voice-action-row {
+    margin-top: 16px;
+}
+
+.audio-player-container {
+    margin-top: 16px;
+    background: rgba(8, 10, 15, 0.8);
+    border: 1px solid rgba(163, 230, 53, 0.25);
+    border-radius: var(--radius-md);
+    padding: 14px;
+}
+
+.audio-player-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.audio-duration-tag {
+    color: var(--accent-lime);
+    font-weight: 600;
+    font-family: var(--font-mono);
+}
+
+.audio-actions {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.voice-clone-desc {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+    margin-bottom: 12px;
+}
+
+.file-upload-box {
+    border: 2px dashed rgba(255, 255, 255, 0.15);
+    border-radius: var(--radius-md);
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.file-upload-box:hover {
+    border-color: var(--accent-cyan);
+    background: rgba(56, 189, 248, 0.05);
+    color: var(--text-primary);
+}
+
+.upload-icon {
+    width: 28px;
+    height: 28px;
+    color: var(--accent-cyan);
+}
+
+.clone-status-badge {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: rgba(163, 230, 53, 0.12);
+    border: 1px solid rgba(163, 230, 53, 0.3);
+    border-radius: var(--radius-sm);
+    color: var(--accent-lime);
+    font-size: 0.8rem;
+    font-weight: 600;
+}

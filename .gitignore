@@ -25,6 +25,8 @@ outputs/*.png
 outputs/*.jpg
 outputs/*.jpeg
 outputs/*.webp
+outputs/*.wav
+outputs/*.mp3
 !outputs/.gitkeep
 
 # Checkpoint model files

@@ -2,11 +2,18 @@ import os
 import glob
 import time
 import json
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 import traceback
 import threading
-from PIL import Image
-from PIL.PngImagePlugin import PngInfo
+try:
+    from PIL import Image
+    from PIL.PngImagePlugin import PngInfo
+except ImportError:
+    Image = None
+    PngInfo = None
 from engine.model_manager import current_model_info, load_diffusers_pipeline
 
 generation_status = {

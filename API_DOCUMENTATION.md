@@ -226,3 +226,84 @@ Every response includes HTTP response headers:
 - **`X-Elapsed-Time`**: The total execution time in seconds.
 - **`X-Model`**: The local model name used for generation.
 - **`X-Image-Filename`**: The filename of the saved output in the `outputs/` directory.
+
+---
+
+# 🎙️ EdgeMind Voice REST API
+
+EdgeMind Studio includes built-in real-time speech synthesis and zero-shot voice cloning powered by **EdgeMind-Voice**.
+
+### Voice Endpoints
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/voice/presets` | List built-in voice presets and registered cloned profiles |
+| `POST` / `GET` | `/api/voice/generate` | Synthesize speech from text (returns `audio/wav` binary or JSON) |
+| `POST` | `/api/voice/clone` | Zero-shot voice cloning from reference audio |
+| `POST` | `/api/voice/unload` | Purge VRAM and unload voice engine |
+
+### Speech Synthesis Request
+
+```http
+POST /api/voice/generate HTTP/1.1
+Host: 127.0.0.1:7265
+X-API-Key: edgemind
+Content-Type: application/json
+
+{
+  "text": "EdgeMind AI voice engine operational with sub-250ms latency.",
+  "voice": "female_pro",
+  "speed": 1.0,
+  "format": "json"
+}
+```
+
+### Synthesis Response (JSON)
+
+```json
+{
+  "success": true,
+  "filename": "audio_1796048686_c56885.wav",
+  "audio_url": "/outputs/audio_1796048686_c56885.wav",
+  "full_url": "http://127.0.0.1:7265/outputs/audio_1796048686_c56885.wav",
+  "duration_seconds": 2.56,
+  "sample_rate": 24000,
+  "voice": "female_pro",
+  "speed": 1.0,
+  "text": "EdgeMind AI voice engine operational with sub-250ms latency.",
+  "data_uri": "data:audio/wav;base64,..."
+}
+```
+
+### Direct WAV Binary Audio
+
+Calling `GET /api/voice/generate?api_key=edgemind&text=Hello+World` directly returns the raw `audio/wav` binary stream with diagnostic headers:
+- `X-Audio-Filename`: Name of saved audio file.
+- `X-Duration`: Audio playback duration in seconds.
+- `X-Voice`: Preset or profile used.
+- `X-Elapsed-Time`: Engine synthesis latency.
+
+### Zero-Shot Voice Cloning
+
+```http
+POST /api/voice/clone HTTP/1.1
+Host: 127.0.0.1:7265
+X-API-Key: edgemind
+Content-Type: multipart/form-data; boundary=---Boundary
+
+---Boundary
+Content-Disposition: form-data; name="audio"; filename="sample.wav"
+Content-Type: audio/wav
+
+<binary WAV data>
+---Boundary
+Content-Disposition: form-data; name="name"
+
+Narrator_Clone
+---Boundary
+Content-Disposition: form-data; name="text"
+
+Synthesized immediately using cloned acoustic profile.
+---Boundary--
+```
+

@@ -26,6 +26,13 @@ from engine.settings_manager import (
     update_settings,
     get_active_model_path
 )
+from engine.voice_manager import (
+    get_available_presets,
+    generate_speech,
+    clone_voice_profile,
+    unload_voice,
+    is_voice_available
+)
 
 EDGEMIND_API_KEY = os.environ.get("EDGEMIND_API_KEY", "edgemind")
 
@@ -490,6 +497,150 @@ def api_v1_model_status():
         "success": True,
         "lifecycle": get_model_lifecycle_status()
     }), 200
+
+# ---------------------------------------------------------------------------
+# VOICE ENGINE & SPEECH SYNTHESIS REST APIS
+# ---------------------------------------------------------------------------
+@app.route("/api/voice/presets", methods=["GET"])
+@app.route("/api/v1/voice/presets", methods=["GET"])
+def api_voice_presets():
+    """Returns available built-in presets and cloned speaker profiles."""
+    return jsonify({
+        "available": is_voice_available(),
+        "presets": get_available_presets()
+    })
+
+@app.route("/api/voice/generate", methods=["GET", "POST"])
+@app.route("/api/v1/voice/generate", methods=["GET", "POST"])
+def api_voice_generate():
+    """
+    Synthesizes speech from text.
+    Accepts text, voice preset ID (e.g. 'female_pro', 'male_deep', 'ai_robot'), speed, and format.
+    Returns direct audio/wav binary or JSON payload when format=json.
+    """
+    if not validate_edgemind_api_key(request):
+        return jsonify({"error": "Unauthorized", "message": "API key 'edgemind' required."}), 401
+
+    params = {}
+    if request.method == "POST":
+        if request.is_json:
+            params = request.get_json(silent=True) or {}
+        elif request.form:
+            params = request.form.to_dict()
+        for k, v in request.args.items():
+            if k not in params:
+                params[k] = v
+    else:
+        params = request.args.to_dict()
+
+    text = (params.get("text") or params.get("prompt") or "").strip()
+    if not text:
+        return jsonify({"error": "Missing text", "message": "The 'text' parameter is required for voice generation."}), 400
+
+    voice = params.get("voice", "female_pro").strip()
+    try:
+        speed = float(params.get("speed", 1.0))
+    except (ValueError, TypeError):
+        speed = 1.0
+
+    try:
+        result = generate_speech(
+            text=text,
+            voice=voice,
+            speed=speed,
+            output_dir=OUTPUTS_DIR
+        )
+    except Exception as e:
+        return jsonify({"error": "Voice synthesis failed", "message": str(e)}), 500
+
+    format_opt = (params.get("format") or "").lower()
+    if format_opt == "json":
+        host_url = request.host_url.rstrip("/")
+        rel_url = f"/outputs/{result['filename']}"
+        return jsonify({
+            "success": True,
+            "filename": result["filename"],
+            "audio_url": rel_url,
+            "full_url": f"{host_url}{rel_url}",
+            "duration_seconds": result["duration"],
+            "sample_rate": result["sample_rate"],
+            "voice": result["voice"],
+            "speed": result["speed"],
+            "text": text,
+            "data_uri": result["data_uri"]
+        }), 200
+
+    resp = send_from_directory(OUTPUTS_DIR, result["filename"], mimetype="audio/wav")
+    resp.headers["X-Audio-Filename"] = result["filename"]
+    resp.headers["X-Duration"] = f"{result['duration']}s"
+    resp.headers["X-Voice"] = result["voice"]
+    resp.headers["X-Elapsed-Time"] = f"{result['elapsed_seconds']}s"
+    return resp
+
+@app.route("/api/voice/clone", methods=["POST"])
+@app.route("/api/v1/voice/clone", methods=["POST"])
+def api_voice_clone():
+    """
+    Zero-shot acoustic cloning endpoint.
+    Accepts reference audio file or base64 data, extracts vocal features,
+    and optionally synthesizes target text immediately.
+    """
+    if not validate_edgemind_api_key(request):
+        return jsonify({"error": "Unauthorized", "message": "API key 'edgemind' required."}), 401
+
+    audio_bytes = None
+    name = None
+    profile_id = None
+    text = None
+
+    if request.files and ("audio" in request.files or "file" in request.files):
+        f = request.files.get("audio") or request.files.get("file")
+        audio_bytes = f.read()
+        name = request.form.get("name") or request.form.get("speaker_name")
+        profile_id = request.form.get("profile_id")
+        text = request.form.get("text")
+    elif request.is_json:
+        data = request.get_json(silent=True) or {}
+        b64 = data.get("audio_base64") or data.get("audio")
+        if b64:
+            import base64
+            if "," in b64:
+                b64 = b64.split(",", 1)[1]
+            try:
+                audio_bytes = base64.b64decode(b64)
+            except Exception as e:
+                return jsonify({"error": "Invalid base64 audio data", "message": str(e)}), 400
+        name = data.get("name") or data.get("speaker_name")
+        profile_id = data.get("profile_id")
+        text = data.get("text")
+        ref_path = data.get("path") or data.get("audio_path")
+        if not audio_bytes and ref_path and os.path.exists(ref_path):
+            with open(ref_path, "rb") as rf:
+                audio_bytes = rf.read()
+
+    if not audio_bytes:
+        return jsonify({"error": "Missing audio", "message": "Please provide reference audio file (form-data) or audio_base64."}), 400
+
+    try:
+        result = clone_voice_profile(
+            reference_audio=audio_bytes,
+            profile_id=profile_id,
+            name=name,
+            text_to_synthesize=text,
+            output_dir=OUTPUTS_DIR
+        )
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": "Voice cloning failed", "message": str(e)}), 500
+
+@app.route("/api/voice/unload", methods=["POST"])
+@app.route("/api/v1/voice/unload", methods=["POST"])
+def api_voice_unload():
+    """Unloads voice engine and purges VRAM/RAM caches."""
+    if not validate_edgemind_api_key(request):
+        return jsonify({"error": "Unauthorized", "message": "API key 'edgemind' required."}), 401
+    unload_voice()
+    return jsonify({"success": True, "message": "Voice engine unloaded and memory purged."}), 200
 
 # ---------------------------------------------------------------------------
 # APPLICATION ENTRYPOINT
